@@ -102,10 +102,13 @@ import {
   LegalInsightItem
 } from '../../types/portal';
 import { FIRM_CONFIG } from '../../data/firmData';
-import rahimMemberImg from '../../assets/images/rahim_nawaz_khan_abbasi.png';
-import hasanImg from '../../assets/images/hasan_rashid_qamar.png';
-import mehakImg from '../../assets/images/mehak_ali.png';
-import khadijaImg from '../../assets/images/khadija_sharafat_khan.png';
+import {
+  TEAM_ASSET_URLS,
+  normalizeTeamImageInput,
+  getTeamMemberFallbackImage,
+  isImgbbViewerPageUrl,
+  formatShareableImageLink,
+} from '../../lib/teamImageUrl';
 import gavelImg from '../../assets/images/blog_gavel_copper_1793276830980.jpg';
 import crossBorderImg from '../../assets/images/blog_property_copper_1793276831812.jpg';
 import successionImg from '../../assets/images/blog_estate_copper_1793276833099.jpg';
@@ -552,6 +555,7 @@ export const AdminPortal: React.FC = () => {
   const [editingTeamMember, setEditingTeamMember] = useState<TeamMember | null>(null);
   const [deleteConfirmMember, setDeleteConfirmMember] = useState<TeamMember | null>(null);
   const [teamActionSuccess, setTeamActionSuccess] = useState<string | null>(null);
+  const [copiedTeamImageId, setCopiedTeamImageId] = useState<string | null>(null);
 
   // Team Member Form State (strictly aligned with frontend TeamSection card + profile modal)
   const [teamFormData, setTeamFormData] = useState({
@@ -561,7 +565,7 @@ export const AdminPortal: React.FC = () => {
     specialty: '',
     credentialsText: 'Advocate High Court',
     bio: '',
-    image: rahimMemberImg,
+    image: TEAM_ASSET_URLS.rahim,
     whatsappNumber: ''
   });
 
@@ -963,7 +967,7 @@ export const AdminPortal: React.FC = () => {
       specialty: '',
       credentialsText: 'Advocate High Court',
       bio: '',
-      image: rahimMemberImg,
+      image: TEAM_ASSET_URLS.rahim,
       whatsappNumber: ''
     });
     setShowTeamModal(true);
@@ -986,7 +990,7 @@ export const AdminPortal: React.FC = () => {
       specialty: combinedSpecs,
       credentialsText: (member.credentials || []).join(', '),
       bio: combinedBio,
-      image: member.image || rahimMemberImg,
+      image: normalizeTeamImageInput(member.image, member.id || member.name),
       whatsappNumber: member.whatsappNumber || ''
     });
     setShowTeamModal(true);
@@ -1034,7 +1038,7 @@ export const AdminPortal: React.FC = () => {
         fullBio: bioParagraphs.length > 0 ? bioParagraphs : [bioText],
         credentials: credsList,
         keyWin: editingTeamMember.keyWin || '',
-        image: teamFormData.image.trim() || rahimMemberImg,
+        image: normalizeTeamImageInput(teamFormData.image, editingTeamMember.id || teamFormData.name),
         isCeo: editingTeamMember.isCeo || watermark === 'FOUNDER',
         whatsappNumber: cleanedWhatsapp
       });
@@ -1051,7 +1055,7 @@ export const AdminPortal: React.FC = () => {
         fullBio: bioParagraphs.length > 0 ? bioParagraphs : [bioText],
         credentials: credsList,
         keyWin: '',
-        image: teamFormData.image.trim() || rahimMemberImg,
+        image: normalizeTeamImageInput(teamFormData.image, teamFormData.name),
         isCeo: watermark === 'FOUNDER',
         whatsappNumber: cleanedWhatsapp
       });
@@ -4762,10 +4766,16 @@ export const AdminPortal: React.FC = () => {
                     <div className="flex items-start gap-4 flex-1 min-w-0">
                       <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-2xl overflow-hidden shrink-0 border-2 border-[#452415]/20 bg-[#34160B] shadow-sm">
                         <img
-                          src={member.image || rahimMemberImg}
+                          src={normalizeTeamImageInput(member.image, member.id || member.name)}
                           alt={member.name}
                           className="w-full h-full object-cover object-top"
                           referrerPolicy="no-referrer"
+                          onError={(e) => {
+                            const target = e.currentTarget;
+                            if (target.dataset.fallbackApplied) return;
+                            target.dataset.fallbackApplied = 'true';
+                            target.src = getTeamMemberFallbackImage(member.id || member.name);
+                          }}
                         />
                         {member.isCeo && (
                           <div className="absolute top-0 right-0 bg-[#E5B842] text-black p-0.5 rounded-bl-lg shadow-sm" title="Founder & CEO">
@@ -4826,6 +4836,48 @@ export const AdminPortal: React.FC = () => {
                             </span>
                           )}
                         </div>
+
+                        {(() => {
+                          const directImageUrl = normalizeTeamImageInput(member.image, member.id || member.name);
+                          const shareableUrl = formatShareableImageLink(directImageUrl);
+                          return (
+                            <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[10px]">
+                              <span className="font-bold text-gray-500">Image Link:</span>
+                              <a
+                                href={directImageUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 max-w-[260px] sm:max-w-sm truncate font-mono text-[10px] bg-[#FAF8F5] hover:bg-[#612912]/5 text-[#452415] px-2 py-0.5 rounded border border-gray-200 underline-offset-2 hover:underline"
+                                title={shareableUrl}
+                              >
+                                <span className="truncate">{shareableUrl}</span>
+                                <ExternalLink className="w-2.5 h-2.5 shrink-0" />
+                              </a>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  navigator.clipboard.writeText(shareableUrl);
+                                  setCopiedTeamImageId(member.id);
+                                  setTimeout(() => setCopiedTeamImageId(null), 2000);
+                                }}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-gray-100 hover:bg-[#612912] hover:text-white text-gray-700 font-bold transition-colors cursor-pointer"
+                                title="Copy direct image link"
+                              >
+                                {copiedTeamImageId === member.id ? (
+                                  <>
+                                    <Check className="w-2.5 h-2.5 text-emerald-500" />
+                                    <span>Copied</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy className="w-2.5 h-2.5" />
+                                    <span>Copy Link</span>
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                          );
+                        })()}
                       </div>
                     </div>
 
@@ -8752,37 +8804,57 @@ export const AdminPortal: React.FC = () => {
                 </p>
               </div>
 
-              {/* Field 7: Portrait Photo */}
+              {/* Field 7: Portrait Photo Direct Link */}
               <div className="space-y-2">
                 <label className="font-bold text-gray-800 block">
-                  Portrait Photo
+                  Portrait Photo Direct Link (URL)
                 </label>
                 <div className="flex items-center gap-3">
                   <div className="relative w-12 h-12 rounded-xl overflow-hidden shrink-0 border border-gray-300 bg-gray-100">
                     <img
-                      src={teamFormData.image || rahimMemberImg}
+                      key={teamFormData.image || 'default-preview'}
+                      src={normalizeTeamImageInput(teamFormData.image, editingTeamMember?.id || teamFormData.name)}
                       alt="Preview"
                       className="w-full h-full object-cover object-top"
                       referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        const target = e.currentTarget;
+                        if (target.dataset.fallbackApplied) return;
+                        target.dataset.fallbackApplied = 'true';
+                        target.src = getTeamMemberFallbackImage(editingTeamMember?.id || teamFormData.name);
+                      }}
                     />
                   </div>
                   <input
                     type="text"
-                    placeholder="Portrait image URL or asset path..."
+                    placeholder="https://i.ibb.co/... (Direct image link)"
                     value={teamFormData.image}
-                    onChange={(e) => setTeamFormData({ ...teamFormData, image: e.target.value })}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      setTeamFormData({
+                        ...teamFormData,
+                        image: raw.trim()
+                          ? normalizeTeamImageInput(raw, editingTeamMember?.id || teamFormData.name)
+                          : ''
+                      });
+                    }}
                     className="flex-1 bg-[#FAF8F5] px-3 py-2 rounded-xl border border-gray-200 text-xs focus:outline-none focus:border-[#452415]"
                   />
                 </div>
+                {isImgbbViewerPageUrl(teamFormData.image) && (
+                  <p className="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 font-medium">
+                    This is an ImgBB viewer page link. On ImgBB, select <strong>Direct links</strong> (starts with <code>https://i.ibb.co/...</code>) so the portrait loads cleanly.
+                  </p>
+                )}
 
                 {/* Portrait presets */}
                 <div className="flex flex-wrap items-center gap-1.5 pt-1">
                   <span className="text-[10px] text-gray-400 font-bold">Quick Presets:</span>
                   {[
-                    { label: 'Mr. Rahim Abbasi', url: rahimMemberImg },
-                    { label: 'Mr. Hasan Qamar', url: hasanImg },
-                    { label: 'Ms. Mehak Ali', url: mehakImg },
-                    { label: 'Barrister Khadija', url: khadijaImg }
+                    { label: 'Mr. Rahim Abbasi', url: TEAM_ASSET_URLS.rahim },
+                    { label: 'Mr. Hasan Qamar', url: TEAM_ASSET_URLS.hasan },
+                    { label: 'Ms. Mehak Ali', url: TEAM_ASSET_URLS.mehak },
+                    { label: 'Barrister Khadija', url: TEAM_ASSET_URLS.khadija }
                   ].map((preset) => (
                     <button
                       key={preset.label}

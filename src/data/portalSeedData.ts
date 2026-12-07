@@ -15,10 +15,7 @@ import {
 } from '../types/portal';
 import { FIRM_CONFIG } from './firmData';
 import { INSIGHTS_DATA } from './insightsData';
-import rahimMemberImg from '../assets/images/rahim_nawaz_khan_abbasi.png';
-import hasanImg from '../assets/images/hasan_rashid_qamar.png';
-import mehakImg from '../assets/images/mehak_ali.png';
-import khadijaImg from '../assets/images/khadija_sharafat_khan.png';
+import { TEAM_ASSET_URLS } from '../lib/teamImageUrl';
 
 export const INITIAL_CLIENTS: Client[] = [
   {
@@ -647,7 +644,7 @@ export const INITIAL_TEAM_MEMBERS: TeamMember[] = [
       'Mr. Rahim is the Senior Counsel overseeing the matters pertaining to Taxation, Corporate and Company Laws, Intellectual Property, Banking and NBFCs. Mr. Rahim has vast experience in dealing tax and corporate cases with individuals, AOPs, and companies.',
       'He is a law graduate and also holds the degree of M.Phil (Finance) and MBA. He is also Fellow Member of Institute of Corporate Secretaries of Pakistan (ICSP), Member of Institute of Bankers of Pakistan and Registered Tax Practitioner with FBR.'
     ],
-    image: rahimMemberImg,
+    image: TEAM_ASSET_URLS.rahim,
     keyWin: 'Lead Senior Counsel overseeing Taxation, Corporate, Banking & NBFC litigation.',
     isCeo: true,
     order: 1,
@@ -672,7 +669,7 @@ export const INITIAL_TEAM_MEMBERS: TeamMember[] = [
       'Mr. Hasan completed his education from Army Burn Hall College, Abbottabad and thereafter went to Warwick University, UK and completed his LLB (Hons.) from University of London. He also obtained Post Graduate Diploma in Law & Legal practice from Oxford University, UK as well as Oxford Brookes University, UK.',
       'Mr. Hasan is enrolled as an Advocate of the Supreme Court since 2020. Mr. Hasan successfully completed and passed Mediation Training & Assessment from Chartered Institute of Arbitrators (UK) and is certified as CIArb Accredited Mediator.'
     ],
-    image: hasanImg,
+    image: TEAM_ASSET_URLS.hasan,
     keyWin: 'Advocate Supreme Court since 2020 & CIArb Accredited Mediator.',
     isCeo: false,
     order: 2,
@@ -697,7 +694,7 @@ export const INITIAL_TEAM_MEMBERS: TeamMember[] = [
       'She obtained her law degree from Punjab University and completed her LLM from the University of Lahore.',
       'She has been associated with several renowned law firms and has been actively practicing in the areas of corporate and tax law, with a specialization in matters before the SECP, FBR, and the High Court.'
     ],
-    image: mehakImg,
+    image: TEAM_ASSET_URLS.mehak,
     keyWin: 'Corporate & Tax Litigation before SECP, FBR, and the High Court.',
     isCeo: false,
     order: 3,
@@ -722,7 +719,7 @@ export const INITIAL_TEAM_MEMBERS: TeamMember[] = [
       'She holds an LL.B. from Brunel University London, an LL.M., and a Bar-at-Law qualification from the University of Law, London.',
       'Her practice covers litigation, family and property law, intellectual property, cybercrime, banking law, and NAB-related matters. She also specializes in mediation and Alternative Dispute Resolution (ADR), adopting an empathetic yet assertive approach to resolving disputes with professionalism, integrity, and discretion.'
     ],
-    image: khadijaImg,
+    image: TEAM_ASSET_URLS.khadija,
     keyWin: 'Litigation, IP, Banking, NAB matters & Alternative Dispute Resolution (ADR).',
     isCeo: false,
     order: 4,

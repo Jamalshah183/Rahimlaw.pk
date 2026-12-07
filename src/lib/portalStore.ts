@@ -39,6 +39,7 @@ import {
 import { db, handleFirestoreError, OperationType, auth } from './firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { collection, onSnapshot, doc, setDoc, deleteDoc } from 'firebase/firestore';
+import { normalizeTeamImageInput } from './teamImageUrl';
 
 const STORAGE_KEYS = {
   CLIENTS: 'rla_portal_clients_v2',
@@ -78,6 +79,23 @@ function stripUndefined<T>(value: T): T {
     return cleaned as T;
   }
   return value;
+}
+
+function normalizeTeamMemberImages(items: TeamMember[]): {
+  normalized: TeamMember[];
+  repaired: TeamMember[];
+} {
+  const repaired: TeamMember[] = [];
+  const normalized = items.map((member) => {
+    const cleanImage = normalizeTeamImageInput(member.image, member.id || member.name);
+    if (cleanImage !== member.image) {
+      const updated = { ...member, image: cleanImage };
+      repaired.push(updated);
+      return updated;
+    }
+    return member;
+  });
+  return { normalized, repaired };
 }
 
 function usePortalStoreState() {
@@ -195,7 +213,9 @@ function usePortalStoreState() {
     if (typeof window === 'undefined') return INITIAL_TEAM_MEMBERS;
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.TEAM_MEMBERS);
-      return saved ? JSON.parse(saved) : INITIAL_TEAM_MEMBERS;
+      if (!saved) return INITIAL_TEAM_MEMBERS;
+      const parsed = JSON.parse(saved) as TeamMember[];
+      return normalizeTeamMemberImages(parsed).normalized;
     } catch {
       return INITIAL_TEAM_MEMBERS;
     }
@@ -550,7 +570,8 @@ function usePortalStoreState() {
             INITIAL_TEAM_MEMBERS.forEach((m) => saveToFirestoreDoc('team_members', m.id, m));
           }
         } else {
-          const items = snap.docs.map((d) => d.data() as TeamMember);
+          const rawItems = snap.docs.map((d) => d.data() as TeamMember);
+          const { normalized: items, repaired } = normalizeTeamMemberImages(rawItems);
           items.sort((a, b) => {
             if (a.isCeo && !b.isCeo) return -1;
             if (!a.isCeo && b.isCeo) return 1;
@@ -558,6 +579,10 @@ function usePortalStoreState() {
           });
           setTeamMembers(items);
           saveToStorage(STORAGE_KEYS.TEAM_MEMBERS, items);
+          if (auth.currentUser && repaired.length > 0 && !migratedCollectionsRef.current.team_members_images) {
+            migratedCollectionsRef.current.team_members_images = true;
+            repaired.forEach((m) => saveToFirestoreDoc('team_members', m.id, { image: m.image }));
+          }
         }
       }
     }, (err) => console.warn('Team Members snapshot error:', err));
@@ -1443,6 +1468,7 @@ function usePortalStoreState() {
     const newMember: TeamMember = {
       ...memberData,
       id,
+      image: normalizeTeamImageInput(memberData.image, id || memberData.name),
       createdAt: getTodayDateString(),
       order: teamMembers.length + 1
     };
@@ -1456,9 +1482,14 @@ function usePortalStoreState() {
     let targetDoc: TeamMember | null = null;
     const updated = teamMembers.map((m) => {
       if (m.id === id) {
+        const nextImage =
+          updatedData.image !== undefined
+            ? normalizeTeamImageInput(updatedData.image, m.id || updatedData.name || m.name)
+            : normalizeTeamImageInput(m.image, m.id || m.name);
         const obj: TeamMember = {
           ...m,
           ...updatedData,
+          image: nextImage,
           updatedAt: getTodayDateString()
         };
         targetDoc = obj;

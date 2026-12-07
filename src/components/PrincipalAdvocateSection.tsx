@@ -9,9 +9,11 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { FIRM_CONFIG } from '../data/firmData';
+import rahimFallbackImg from '../assets/images/rahim_nawaz_khan_abbasi.png';
+import { RAHIM_IMGBB_DIRECT_URL } from '../lib/teamImageUrl';
 
-// User-provided studio photoshoot link (https://ibb.co/j9cNC5r6)
-const REMOTE_STUDIO_IMG = 'https://i.ibb.co/nqHGX0Lg/Untitled-design.png';
+// User-provided studio photoshoot link (https://ibb.co/ymRNcV88)
+const REMOTE_STUDIO_IMG = RAHIM_IMGBB_DIRECT_URL;
 
 export const PrincipalAdvocateSection: React.FC = () => {
 
@@ -184,6 +186,13 @@ export const PrincipalAdvocateSection: React.FC = () => {
                 alt="Mr. Rahim Nawaz Khan Abbasi — Advocate High Court & Founding Member, Rahim Law Associates"
                 loading="eager"
                 decoding="async"
+                referrerPolicy="no-referrer"
+                onError={(e) => {
+                  const target = e.currentTarget;
+                  if (target.dataset.fallbackApplied) return;
+                  target.dataset.fallbackApplied = 'true';
+                  target.src = rahimFallbackImg;
+                }}
                 className="w-auto h-full max-h-[1180px] object-contain object-bottom drop-shadow-[0_25px_45px_rgba(0,0,0,0.7)] scale-140 sm:scale-125 lg:scale-135 xl:scale-140 origin-bottom translate-y-0.5 sm:translate-y-1 lg:translate-y-1.5"
               />
             </div>

@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { X, CheckCircle2, ArrowUpRight, Award, MessageSquare } from 'lucide-react';
 import { FIRM_CONFIG } from '../data/firmData';
 import { usePortalStore } from '../lib/portalStore';
-import rahimMemberImg from '../assets/images/rahim_nawaz_khan_abbasi.png';
+import { getTeamMemberFallbackImage, normalizeTeamImageInput } from '../lib/teamImageUrl';
 
 interface TeamMember {
   id: string;
@@ -37,10 +37,11 @@ function normalizeWhatsAppNumber(raw?: string): string {
  * so every card's person image matches in height and scale.
  */
 export function useStudioCutout(src: string, maxAspectRatio = 1.22): string {
-  const [cutoutUrl, setCutoutUrl] = useState<string>(src);
+  const safeSrc = normalizeTeamImageInput(src);
+  const [cutoutUrl, setCutoutUrl] = useState<string>(safeSrc);
 
   useEffect(() => {
-    setCutoutUrl(src);
+    setCutoutUrl(safeSrc);
     let isCancelled = false;
     const img = new Image();
     img.crossOrigin = 'anonymous';
@@ -235,11 +236,11 @@ export function useStudioCutout(src: string, maxAspectRatio = 1.22): string {
       }
     };
 
-    img.src = src;
+    img.src = safeSrc;
     return () => {
       isCancelled = true;
     };
-  }, [src, maxAspectRatio]);
+  }, [safeSrc, maxAspectRatio]);
 
   return cutoutUrl;
 }
@@ -249,6 +250,15 @@ const TeamMemberCard: React.FC<{
   onSelect: (member: TeamMember, cutoutSrc: string) => void;
 }> = ({ member, onSelect }) => {
   const cutoutSrc = useStudioCutout(member.image, member.maxAspectRatio ?? 1.22);
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [member.image]);
+
+  const resolvedCardSrc = imgError
+    ? getTeamMemberFallbackImage(member.id || member.fullName)
+    : cutoutSrc;
 
   return (
     <div
@@ -293,11 +303,14 @@ const TeamMemberCard: React.FC<{
       */}
       <div className="absolute inset-x-0 bottom-0 top-2.5 z-[2] flex items-end justify-center pointer-events-none">
         <img
-          src={cutoutSrc}
+          src={resolvedCardSrc}
           alt={`${member.fullName} — ${member.designation}`}
           loading="lazy"
           decoding="async"
           referrerPolicy="no-referrer"
+          onError={() => {
+            if (!imgError) setImgError(true);
+          }}
           className="w-full h-full object-contain object-bottom transition-transform duration-500 group-hover:scale-[1.03]"
         />
       </div>
@@ -366,7 +379,7 @@ export const TeamSection: React.FC = () => {
         ? m.credentials.join(' · ')
         : m.title,
     pillarWatermark: m.pillarWatermark || (m.isCeo ? 'FOUNDER' : 'ADVOCATE'),
-    image: m.image || rahimMemberImg,
+    image: normalizeTeamImageInput(m.image, m.id || m.name),
     whatsappNumber: m.whatsappNumber || '',
     maxAspectRatio: 1.08,
     bioParagraphs:
@@ -526,6 +539,15 @@ export const TeamSection: React.FC = () => {
                       <img
                         src={selectedProfile.cutoutSrc || selectedProfile.member.image}
                         alt={selectedProfile.member.fullName}
+                        referrerPolicy="no-referrer"
+                        onError={(e) => {
+                          const target = e.currentTarget;
+                          if (target.dataset.fallbackApplied) return;
+                          target.dataset.fallbackApplied = 'true';
+                          target.src = getTeamMemberFallbackImage(
+                            selectedProfile.member.id || selectedProfile.member.fullName
+                          );
+                        }}
                         className="w-full h-full object-contain object-bottom"
                       />
                     </div>
