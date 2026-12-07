@@ -249,16 +249,16 @@ const TeamMemberCard: React.FC<{
   member: TeamMember;
   onSelect: (member: TeamMember, cutoutSrc: string) => void;
 }> = ({ member, onSelect }) => {
-  const cutoutSrc = useStudioCutout(member.image, member.maxAspectRatio ?? 1.22);
   const [imgError, setImgError] = useState(false);
 
   useEffect(() => {
     setImgError(false);
   }, [member.image]);
 
-  const resolvedCardSrc = imgError
+  const activeInputSrc = imgError
     ? getTeamMemberFallbackImage(member.id || member.fullName)
-    : cutoutSrc;
+    : member.image;
+  const cutoutSrc = useStudioCutout(activeInputSrc, member.maxAspectRatio ?? 1.22);
 
   return (
     <div
@@ -303,7 +303,7 @@ const TeamMemberCard: React.FC<{
       */}
       <div className="absolute inset-x-0 bottom-0 top-2.5 z-[2] flex items-end justify-center pointer-events-none">
         <img
-          src={resolvedCardSrc}
+          src={cutoutSrc}
           alt={`${member.fullName} — ${member.designation}`}
           loading="lazy"
           decoding="async"
